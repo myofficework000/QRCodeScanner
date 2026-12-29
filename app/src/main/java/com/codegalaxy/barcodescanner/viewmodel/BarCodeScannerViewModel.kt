@@ -37,7 +37,7 @@ class BarCodeScannerViewModel : ViewModel() {
                         // Try parsing as JSON first
                         try {
                             val barModel: BarModel = jsonParser.decodeFromString(barcodeValue)
-                            _barScanState = BarScanState.ScanSuccess(barStateModel = barModel)
+                            _barScanState = BarScanState.ScanSuccess(barStateModel = barModel, rawValue = barcodeValue)
                         } catch (e: Exception) {
                             // If not JSON, return raw value with format
                             _barScanState = BarScanState.ScanSuccess(

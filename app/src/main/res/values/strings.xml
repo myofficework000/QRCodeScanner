@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">BarCodeScanner</string>
+    <string name="copy_scan">Copy scanned value</string>
+    <string name="scan_copied">Scanned value copied</string>
 </resources>

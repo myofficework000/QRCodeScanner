@@ -1,10 +1,14 @@
+import android.os.Build
 import android.util.Log
+import android.widget.Toast
 import android.view.ViewGroup
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,11 +29,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import com.codegalaxy.barcodescanner.R
 import com.codegalaxy.barcodescanner.model.BarCodeAnalyzer
 import com.codegalaxy.barcodescanner.viewmodel.BarCodeScannerViewModel
 import com.codegalaxy.barcodescanner.BarScanState
@@ -103,7 +111,7 @@ fun CameraPreview(viewModel: BarCodeScannerViewModel) {
     }
 
     Column {
-        Box(
+        if (barScanState !is BarScanState.ScanSuccess) Box(
             modifier = Modifier
                 .size(400.dp)
                 .padding(16.dp)
@@ -189,41 +197,30 @@ fun CameraPreview(viewModel: BarCodeScannerViewModel) {
                 }
             }
             is BarScanState.ScanSuccess -> {
-                if (barScanState.barStateModel != null) {
-                    // JSON QR Code result
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text("Invoice Id: ${barScanState.barStateModel.invoiceNumber}")
-                        Text("Name: ${barScanState.barStateModel.client.name}")
+                Column(
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    val invoice = barScanState.barStateModel
+                    if (invoice != null) {
+                        Text("Invoice Id: ${invoice.invoiceNumber}")
+                        Text("Name: ${invoice.client.name}")
                         Spacer(modifier = Modifier.height(8.dp))
                         Text("Purchases:", style = MaterialTheme.typography.titleMedium)
-                        barScanState.barStateModel.purchase.forEach { item ->
+                        invoice.purchase.forEach { item ->
                             Text("${item.item}: ${item.quantity} x $${item.price}")
                         }
-                        Text("Total Amount: $${barScanState.barStateModel.totalAmount}")
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = { viewModel.resetState() }) {
-                            Text("Scan Another")
-                        }
-                    }
-                } else {
-                    // Regular barcode result
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text("Format: ${barScanState.format}",
-                            style = MaterialTheme.typography.titleMedium)
+                        Text("Total Amount: $${invoice.totalAmount}")
+                    } else {
+                        Text("Format: ${barScanState.format}", style = MaterialTheme.typography.titleMedium)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text("Value: ${barScanState.rawValue}")
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = { viewModel.resetState() }) {
-                            Text("Scan Another")
-                        }
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    barScanState.rawValue?.let { CopyScanButton(it) }
+                    Button(onClick = { viewModel.resetState() }) {
+                        Text("Scan Another")
                     }
                 }
             }
@@ -241,6 +238,21 @@ fun CameraPreview(viewModel: BarCodeScannerViewModel) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CopyScanButton(value: String) {
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    val copiedMessage = stringResource(R.string.scan_copied)
+    Button(onClick = {
+        clipboard.setText(AnnotatedString(value))
+        if (Build.VERSION.SDK_INT < 33) {
+            Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
+        }
+    }) {
+        Text(stringResource(R.string.copy_scan))
     }
 }
 
