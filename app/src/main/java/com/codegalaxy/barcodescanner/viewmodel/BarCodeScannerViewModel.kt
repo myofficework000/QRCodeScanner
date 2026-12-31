@@ -24,10 +24,10 @@ class BarCodeScannerViewModel : ViewModel() {
 
     fun onBarCodeDetected(barcodes: List<Barcode>) {
         viewModelScope.launch {
-            if (barcodes.isEmpty()) {
-                _barScanState = BarScanState.Error("No barcode detected")
-                return@launch
-            }
+            // Empty frames are normal while the user is positioning a code.
+            // Ignore late analyzer callbacks until the user chooses to scan again.
+            if (barcodes.isEmpty() || _barScanState is BarScanState.ScanSuccess) return@launch
+            if (barcodes.none { it.rawValue != null }) return@launch
 
             _barScanState = BarScanState.Loading
 

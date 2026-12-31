@@ -2,4 +2,6 @@
     <string name="app_name">BarCodeScanner</string>
     <string name="copy_scan">Copy scanned value</string>
     <string name="scan_copied">Scanned value copied</string>
+    <string name="open_link">Open link in browser</string>
+    <string name="no_browser_available">No browser is available to open this link.</string>
 </resources>

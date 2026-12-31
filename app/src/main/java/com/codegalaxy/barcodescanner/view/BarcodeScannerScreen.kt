@@ -1,3 +1,6 @@
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.util.Log
 import android.widget.Toast
@@ -218,7 +221,10 @@ fun CameraPreview(viewModel: BarCodeScannerViewModel) {
                         Text("Value: ${barScanState.rawValue}")
                     }
                     Spacer(modifier = Modifier.height(16.dp))
-                    barScanState.rawValue?.let { CopyScanButton(it) }
+                    barScanState.rawValue?.let {
+                        CopyScanButton(it)
+                        OpenWebLinkButton(it)
+                    }
                     Button(onClick = { viewModel.resetState() }) {
                         Text("Scan Another")
                     }
@@ -253,6 +259,27 @@ private fun CopyScanButton(value: String) {
         }
     }) {
         Text(stringResource(R.string.copy_scan))
+    }
+}
+
+@Composable
+private fun OpenWebLinkButton(value: String) {
+    val uri = remember(value) {
+        Uri.parse(value.trim()).takeIf {
+            it.isHierarchical && (it.scheme.equals("https", ignoreCase = true) ||
+                it.scheme.equals("http", ignoreCase = true)) && !it.host.isNullOrBlank()
+        }
+    } ?: return
+    val context = LocalContext.current
+    val unavailableMessage = stringResource(R.string.no_browser_available)
+    Button(onClick = {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, unavailableMessage, Toast.LENGTH_SHORT).show()
+        }
+    }) {
+        Text(stringResource(R.string.open_link))
     }
 }
 
